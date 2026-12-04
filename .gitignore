@@ -1,0 +1,7 @@
+.vscode
+.idead
+.env
+.venv/
+__pycache__/
+*.py[cod]
+data/*.sqlite3
