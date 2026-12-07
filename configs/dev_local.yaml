@@ -1,0 +1,63 @@
+# Local development profile — NVIDIA RTX 3050 Laptop (4 GB VRAM)
+profile_name: dev_local
+variant: C1
+
+paths:
+  pdf_path: data/Data-AI4I-Hackathon.pdf
+  corpus_dir: data/corpus/pages
+  glossary_path: data/corpus/glossary.json
+  formula_registry_path: data/corpus/formula_registry.json
+  page_images_dir: data/page_images/full
+  page_crops_dir: data/page_images/crops
+  index_dir: data/index
+  calibration_path: models/qwen35-0.8b-port/calibration.json
+
+engine:
+  backend: vega_u                  # vega_u (Laya 0.5) | mock
+  reader_model_id: Qwen/Qwen3.5-0.8B
+  vega_preset_or_port: "0.8b"      # Local directory path once vegaml.attach() is run
+  quantization: 4bit               # none | 4bit | 8bit
+  dtype: float16                   # bfloat16 | float16 | float32
+  device_map: auto
+  strict_single_instance: true
+  offline_only: false
+  max_new_tokens: 240
+  temperature_sc: 0.25
+  max_image_side: 896
+  max_images_per_call: 1
+  s1_max_context_chars: 1800       # Fast ~1-2s vega-U pass on 4 GB laptop GPU
+  s2_max_context_chars: 2800
+
+retrieval:
+  embed_model_id: BAAI/bge-m3
+  embed_device: cpu                # Keep 4 GB GPU free for Qwen reader
+  use_reranker: false              # Lightweight for local dev
+  reranker_model_id: BAAI/bge-reranker-v2-m3
+  reranker_device: cpu
+  rrf_k: 60
+  sparse_top_k: 30
+  dense_top_k: 30
+  fused_top_k: 20
+  rerank_top_k: 8
+  max_parents: 4
+  child_max_tokens: 320
+  child_overlap_tokens: 50
+
+pipeline:
+  mode: accuracy                   # accuracy | fast
+  match_limit_seconds: 90.0
+  watchdog_seconds: 40.0
+  critique_deadline_seconds: 22.0
+  fast_path_min_prob: 0.92
+  fast_path_min_margin: 0.35
+  multi_select_threshold: 0.55
+  judge_reject_threshold: 0.40
+  enable_crag_retry: false         # Keep fast on 4 GB laptop GPU (true in comp_16gb/24gb)
+  enable_visual_escalation: false  # Avoids 2nd VegaVision model spilling 4 GB VRAM (toggleable in UI)
+  self_consistency_k: 1            # Single greedy pass on 4 GB laptop (k=2 in comp_16gb/24gb)
+  sandbox_timeout_seconds: 2.0
+  fusion_weights:
+    system1: 0.25
+    system2: 0.50
+    judge: 0.25
+  param_limit: 7000000000

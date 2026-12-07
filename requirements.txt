@@ -1,4 +1,8 @@
+# Lightweight core dependencies (compatible with local Python 3.10-3.14 & unit tests)
+PyMuPDF>=1.24,<3
+Pillow>=10,<14
+PyYAML>=6,<7
+numpy>=1.26,<3
+tqdm>=4.66,<5
 streamlit>=1.40,<2
-PyMuPDF>=1.24,<2
 pytesseract>=0.3.13,<1
-Pillow>=10,<12

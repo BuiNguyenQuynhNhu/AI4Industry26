@@ -1,0 +1,62 @@
+x-gpu: &gpu
+  build:
+    context: .
+    target: base
+  image: ai4i-rag-laya:dev
+  volumes:
+    - ./configs:/app/configs
+    - ./src:/app/src
+    - ./scripts:/app/scripts
+    - ./eval:/app/eval
+    - ./main.py:/app/main.py
+    - ./app.py:/app/app.py
+    - ./cli_infer.py:/app/cli_infer.py
+    - ./data:/app/data
+    - ./models:/app/models
+    - ./.hf_cache:/root/.cache/huggingface
+    - ./.triton_cache:/root/.triton
+  environment:
+    - AI4I_PROFILE=${AI4I_PROFILE:-auto}
+    - AI4I_MODE=${AI4I_MODE:-accuracy}
+    - AI4I_OFFLINE=${AI4I_OFFLINE:-0}
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: 1
+            capabilities: [gpu]
+
+services:
+  # Default UI: `docker compose up` -> http://localhost:8501
+  app:
+    <<: *gpu
+    container_name: ai4i-rag-laya
+    ports:
+      - "8501:8501"
+
+  # One-shot real setup: `docker compose run --rm init`
+  # Override page range for full book: `OCR_START=1 OCR_END=271 docker compose run --rm init`
+  init:
+    <<: *gpu
+    profiles: ["tools"]
+    entrypoint: ["bash", "-lc"]
+    command:
+      - >
+        python main.py extract &&
+        python main.py probe &&
+        python main.py ocr --start-page ${OCR_START:-239} --end-page ${OCR_END:-248} &&
+        python main.py index &&
+        python main.py ask "Chuẩn mạng nào sau đây sử dụng cấu trúc mạng hình sao và cáp xoắn cặp? a) 10BASE-T b) 10BASE2 c) 10BASE5 d) Token Ring"
+
+  # Full air-gapped <=7B compliance check: `docker compose run --rm verify`
+  verify:
+    <<: *gpu
+    profiles: ["tools"]
+    network_mode: none
+    environment:
+      - AI4I_PROFILE=${AI4I_PROFILE:-comp_16gb}
+      - AI4I_OFFLINE=1
+      - HF_HUB_OFFLINE=1
+      - TRANSFORMERS_OFFLINE=1
+    command: ["python", "scripts/verify_compliance.py", "--profile", "${AI4I_PROFILE:-comp_16gb}"]

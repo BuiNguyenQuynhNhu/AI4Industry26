@@ -1,0 +1,128 @@
+[
+  {
+    "id": "bit_and_char_time",
+    "protocol": "Chung / UART / RS-485 / PROFIBUS",
+    "name": "Thời gian truyền 1 bit và 1 ký tự (khung UART)",
+    "keywords": ["thời gian truyền", "bit", "baud", "bps", "kbps", "Mbps", "ký tự", "UART", "khung", "PROFIBUS"],
+    "formula": "t_bit = 1 / baud_rate; t_char = bits_per_char / baud_rate; t_frame = total_bytes * bits_per_char / baud_rate",
+    "variables": {
+      "baud_rate": "Tốc độ truyền bit (bps; 1 kbps = 1000 bps, 1 Mbps = 1e6 bps — kiểm tra ngữ cảnh đề)",
+      "bits_per_char": "Số bit/ký tự (PROFIBUS/Modbus RTU even-odd parity: 11 bit = 1 start + 8 data + 1 parity + 1 stop; no parity 1 stop: 10 bit)"
+    },
+    "pitfalls": [
+      "Không nhầm 1 byte dữ liệu (8 bit) với 1 khung ký tự UART (10 hoặc 11 bit)",
+      "Chú ý đổi đơn vị: s -> ms (* 1e3), s -> us (* 1e6)"
+    ],
+    "notes": "Cần đối chiếu số trang cụ thể trong giáo trình Hoàng Minh Sơn (2006) sau khi rà soát OCR."
+  },
+  {
+    "id": "modbus_rtu_t35",
+    "protocol": "Modbus RTU",
+    "name": "Khoảng lặng tối thiểu giữa hai khung Modbus RTU (3.5 ký tự) và giữa hai ký tự (1.5 ký tự)",
+    "keywords": ["Modbus", "RTU", "khoảng lặng", "3.5", "1.5", "ký tự", "im lặng", "silence", "t3.5", "t1.5"],
+    "formula": "t_35 = 3.5 * (bits_per_char / baud_rate) if baud_rate <= 19200 else 0.00175; t_15 = 1.5 * (bits_per_char / baud_rate) if baud_rate <= 19200 else 0.00075",
+    "variables": {
+      "bits_per_char": "Mặc định 11 bit trong chuẩn Modbus RTU (1 start + 8 data + 1 parity + 1 stop, hoặc no parity + 2 stop)",
+      "baud_rate": "Tốc độ truyền (bps)"
+    },
+    "pitfalls": [
+      "Với baud_rate > 19200 bps, chuẩn Modbus cố định t_35 = 1.75 ms và t_15 = 0.75 ms",
+      "Không lấy 8 bit nhân 3.5 khi khung ký tự là 11 bit"
+    ],
+    "notes": "Đối chiếu số trang phần Modbus trong Chương 4 sau khi rà soát OCR."
+  },
+  {
+    "id": "frame_efficiency",
+    "protocol": "Chung / Tất cả hệ thống bus",
+    "name": "Hiệu suất truyền khung (Frame / Coding Efficiency)",
+    "keywords": ["hiệu suất", "efficiency", "hữu ích", "dữ liệu", "mào đầu", "overhead", "thông lượng"],
+    "formula": "eta = L_payload_bits / L_total_frame_bits; eta_percent = eta * 100",
+    "variables": {
+      "L_payload_bits": "Tổng số bit dữ liệu hữu ích (user data)",
+      "L_total_frame_bits": "Tổng số bit của cả khung (gồm header, address, control, data, CRC/FCS, start/stop/parity, preamble/interframe nếu đề nêu)"
+    },
+    "pitfalls": [
+      "Đảm bảo tử và mẫu cùng đơn vị (cùng là bit hoặc cùng là byte khi số bit/byte như nhau)",
+      "Với UART 11-bit: nếu tử tính 8 bit data/byte còn mẫu tính 11 bit/byte thì phải quy ra bit"
+    ],
+    "notes": "Áp dụng cho PROFIBUS, CAN, Modbus, AS-i, Ethernet."
+  },
+  {
+    "id": "csmacd_cable_length",
+    "protocol": "Ethernet / CSMA-CD",
+    "name": "Quan hệ chiều dài cáp tối đa và kích thước khung tối thiểu (CSMA/CD)",
+    "keywords": ["CSMA/CD", "Ethernet", "xung đột", "collision", "chiều dài cáp", "tối đa", "slot time", "512", "lan truyền", "vận tốc"],
+    "formula": "L_min_bits / R >= 2 * d_max / v  =>  d_max = (L_min_bits * v) / (2 * R)",
+    "variables": {
+      "L_min_bits": "Độ dài khung tối thiểu (Ethernet 802.3 10/100 Mbps: 64 byte = 512 bit)",
+      "R": "Tốc độ truyền bit (bps)",
+      "v": "Vận tốc lan truyền tín hiệu trên cáp (thường ~2e8 m/s ≈ 0.67c; dùng đúng giá trị đề cho)"
+    },
+    "pitfalls": [
+      "Quên hệ số 2 (thời gian khứ hồi round-trip 2 * d / v)",
+      "Đổi byte -> bit (* 8), km -> m (* 1000)"
+    ],
+    "notes": "Nếu đề có thêm trễ bộ lặp (repeater delay), trừ thời gian trễ đó khỏi t_frame."
+  },
+  {
+    "id": "can_bit_stuffing",
+    "protocol": "CAN (ISO 11898)",
+    "name": "Số bit nhồi (bit stuffing) tối đa trong khung CAN 2.0A / 2.0B",
+    "keywords": ["CAN", "nhồi bit", "chèn bit", "bit stuffing", "SOF", "CRC", "11 bit", "29 bit", "2.0A", "2.0B"],
+    "formula": "Standard CAN 2.0A (n bytes data): non_stuffed = 47 + 8*n; stuff_region = 34 + 8*n; max_stuff_bits = floor((34 + 8*n - 1) / 4); Extended CAN 2.0B: stuff_region = 54 + 8*n, non_stuffed = 67 + 8*n",
+    "variables": {
+      "n": "Số byte dữ liệu DLC (0..8)"
+    },
+    "pitfalls": [
+      "Cần kiểm tra quy ước chính xác trong giáo trình (một số sách dùng floor(stuff_region / 5) vs floor((stuff_region - 1) / 4) vì bit nhồi có thể tạo chuỗi 5 bit kế tiếp!)",
+      "Vùng CRC delimiter, ACK, EOF và IFS không nhồi bit"
+    ],
+    "notes": "Luôn đối chiếu đúng công thức in trong sách Hoàng Minh Sơn (2006) khi trích dẫn."
+  },
+  {
+    "id": "asi_cycle_time",
+    "protocol": "AS-i (Actuator-Sensor Interface)",
+    "name": "Thời gian chu kỳ hỏi vòng bus AS-i",
+    "keywords": ["AS-i", "chu kỳ", "cycle", "slave", "31", "62", "5 ms", "10 ms", "150 us", "154 us"],
+    "formula": "t_cycle = (N_slaves + 2) * t_telegram  # tham khảo: t_max ~ 5 ms cho 31 slave (AS-i v2.0), ~10 ms cho 62 slave (A/B addressing)",
+    "variables": {
+      "N_slaves": "Số trạm slave đang hoạt động (tối đa 31 chuẩn gốc, 62 mở rộng A/B)",
+      "t_telegram": "Thời gian 1 lần hỏi-đáp master-slave (khoảng ~150 us / 25 bit-times, kiểm tra đúng số trong sách)"
+    },
+    "pitfalls": [
+      "Luôn đọc đúng con số t_telegram trong đoạn trích giáo trình"
+    ],
+    "notes": "Khung hỏi master 14 bit, tạm dừng 3..10 bit, trả lời slave 7 bit, tạm dừng 1..2 bit."
+  },
+  {
+    "id": "rs485_profibus_stations",
+    "protocol": "RS-485 / PROFIBUS",
+    "name": "Số trạm tối đa trên một đoạn mạng và khi dùng bộ lặp (repeater)",
+    "keywords": ["RS-485", "PROFIBUS", "số trạm", "segment", "đoạn", "repeater", "bộ lặp", "32", "126", "127"],
+    "formula": "Mỗi segment RS-485 chuẩn tối đa 32 tải (gồm cả repeater); PROFIBUS-DP dùng repeater tối đa 126 trạm có địa chỉ (0..125, địa chỉ 126/127 đặc biệt)",
+    "variables": {
+      "n_segments": "Số đoạn mạng (mỗi repeater giữa 2 đoạn chiếm 1 tải ở mỗi đoạn mà nó nối vào!)"
+    },
+    "pitfalls": [
+      "Quên trừ chính các bộ lặp (repeater) khỏi giới hạn 32 thiết bị/segment"
+    ],
+    "notes": "Kiểm tra số repeater nối tiếp tối đa theo đúng trang sách (thường 3..9 tùy thiết bị/sách)."
+  },
+  {
+    "id": "decibel_attenuation",
+    "protocol": "Cơ sở truyền dẫn / Vật lý",
+    "name": "Suy hao công suất và điện áp theo dB",
+    "keywords": ["dB", "decibel", "suy hao", "attenuation", "công suất", "điện áp", "SNR", "Shannon", "Nyquist"],
+    "formula": "A_power_dB = 10 * log10(P_in / P_out); A_volt_dB = 20 * log10(V_in / V_out); C_shannon = B * log2(1 + SNR_linear); C_nyquist = 2 * B * log2(M)",
+    "variables": {
+      "B": "Băng thông kênh (Hz)",
+      "SNR_linear": "10**(SNR_dB / 10)",
+      "M": "Số mức tín hiệu rời rạc"
+    },
+    "pitfalls": [
+      "Nhầm hệ số 10 (công suất) với 20 (điện áp)",
+      "Quên đổi SNR từ dB sang tuyến tính trước khi đưa vào công thức Shannon"
+    ],
+    "notes": "Công thức cơ sở kỹ thuật Chương 2."
+  }
+]
