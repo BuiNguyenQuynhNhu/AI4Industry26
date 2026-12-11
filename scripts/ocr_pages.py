@@ -6,10 +6,10 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import time
 from pathlib import Path
 
 from PIL import Image
-from tqdm import tqdm
 
 OCR_SYSTEM_PROMPT = (
     "Bạn là công cụ số hóa giáo trình kỹ thuật tiếng Việt chính xác tuyệt đối. "
@@ -29,9 +29,35 @@ def _page_num_from_path(path: Path) -> int:
 
 
 def _strip_markdown_fence(text: str) -> str:
-    stripped = text.strip()
+    stripped = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE).strip()
     match = re.fullmatch(r"```(?:markdown|md)?\s*\n(.*?)\n```", stripped, flags=re.DOTALL | re.IGNORECASE)
     return match.group(1).strip() if match else stripped
+
+
+def _decode_without_thinking(processor, token_ids) -> str:
+    """Decode generated tokens while stripping any <think>...</think> block BEFORE special tokens vanish."""
+    raw_special = str(processor.decode(token_ids, skip_special_tokens=False))
+    if "</think>" in raw_special:
+        after = raw_special.split("</think>")[-1]
+        after = re.sub(r"<\|[^|]+?\|>", "", after)
+        after = re.sub(r"</?think>", "", after, flags=re.IGNORECASE)
+        return _strip_markdown_fence(after)
+    return _strip_markdown_fence(str(processor.decode(token_ids, skip_special_tokens=True)))
+
+
+def _detect_no_thinking_kwargs(processor) -> tuple[dict, str]:
+    """Detect the exact kwarg that disables Qwen3/3.5 thinking on this transformers build."""
+    sample = [{"role": "user", "content": "hi"}]
+    for extra in ({"enable_thinking": False}, {"chat_template_kwargs": {"enable_thinking": False}}):
+        try:
+            rendered = str(
+                processor.apply_chat_template(sample, add_generation_prompt=True, tokenize=False, **extra)
+            )
+        except TypeError:
+            continue
+        if "</think>" in rendered or not rendered.rstrip().endswith("<think>"):
+            return extra, rendered[-40:].replace("\n", "\\n")
+    return {}, ""
 
 
 def _ocr_with_tesseract(img_path: Path, lang: str = "vie+eng") -> str:
@@ -70,11 +96,18 @@ def main(argv: list[str] | None = None) -> int:
 
     model = None
     processor = None
+    template_extra_kwargs: dict = {}
     if args.engine == "qwen_vl":
         import torch
         from transformers import AutoModelForImageTextToText, AutoProcessor
 
         dtype = torch.bfloat16 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else torch.float16
+        print(
+            f"[ocr] Loading {args.model_id} (quantization={args.quantization}, dtype={dtype}, "
+            f"cuda={torch.cuda.is_available()}) ...",
+            flush=True,
+        )
+        t_load = time.perf_counter()
         kwargs = {"dtype": dtype, "device_map": "auto"}
         if args.quantization == "4bit":
             from transformers import BitsAndBytesConfig
@@ -87,18 +120,31 @@ def main(argv: list[str] | None = None) -> int:
             )
         processor = AutoProcessor.from_pretrained(args.model_id)
         model = AutoModelForImageTextToText.from_pretrained(args.model_id, **kwargs)
+        template_extra_kwargs, tail = _detect_no_thinking_kwargs(processor)
+        print(
+            f"[ocr] Model ready in {time.perf_counter() - t_load:.1f}s "
+            f"(no-think kwargs={template_extra_kwargs}, template tail={tail!r}).",
+            flush=True,
+        )
 
+    total = len(pngs)
     written = 0
-    for img_path in tqdm(pngs, desc=f"OCR ({args.engine})", unit="page"):
+    skipped = 0
+    t_run_start = time.perf_counter()
+    for idx, img_path in enumerate(pngs, start=1):
         pnum = _page_num_from_path(img_path)
         md_path = args.out_dir / f"page_{pnum:03d}.md"
         if md_path.is_file():
             existing = md_path.read_text(encoding="utf-8")
             if "<!-- VERIFIED -->" in existing:
+                skipped += 1
                 continue  # Never overwrite human-verified pages!
             if not args.overwrite:
+                skipped += 1
                 continue
 
+        t_page = time.perf_counter()
+        gen_tokens = 0
         if args.engine == "tesseract":
             body = _ocr_with_tesseract(img_path)
         else:
@@ -119,6 +165,7 @@ def main(argv: list[str] | None = None) -> int:
                 tokenize=True,
                 return_dict=True,
                 return_tensors="pt",
+                **template_extra_kwargs,
             ).to(model.device)
             with torch.inference_mode():
                 out = model.generate(
@@ -127,15 +174,32 @@ def main(argv: list[str] | None = None) -> int:
                     do_sample=False,
                     repetition_penalty=args.repetition_penalty,
                 )
-            body = _strip_markdown_fence(
-                processor.decode(out[0][inputs["input_ids"].shape[-1] :], skip_special_tokens=True)
-            )
+            gen_ids = out[0][inputs["input_ids"].shape[-1] :]
+            gen_tokens = int(gen_ids.shape[-1])
+            body = _decode_without_thinking(processor, gen_ids)
+            del inputs, out
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
 
         header = f"<!-- PAGE {pnum} | SOURCE {img_path.name} | ENGINE {args.engine} -->\n"
         md_path.write_text(header + body + "\n", encoding="utf-8")
         written += 1
+        page_s = time.perf_counter() - t_page
+        avg_s = (time.perf_counter() - t_run_start) / max(1, written)
+        remaining = total - idx
+        eta_min = (remaining * avg_s) / 60.0
+        tok_info = f", {gen_tokens} tok" if args.engine == "qwen_vl" else ""
+        print(
+            f"[ocr {idx}/{total}] page_{pnum:03d}.md -> {len(body)} chars{tok_info} "
+            f"in {page_s:.1f}s | avg {avg_s:.1f}s/page | ETA {eta_min:.1f}m",
+            flush=True,
+        )
 
-    print(f"Finished: wrote {written} Markdown page(s) to {args.out_dir}.")
+    print(
+        f"Finished: wrote {written} Markdown page(s) (skipped {skipped}) to {args.out_dir} "
+        f"in {(time.perf_counter() - t_run_start) / 60.0:.1f}m.",
+        flush=True,
+    )
     return 0
 
 

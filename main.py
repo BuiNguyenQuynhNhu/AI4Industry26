@@ -237,7 +237,12 @@ def _cmd_ocr(args: argparse.Namespace, profile: str) -> int:
     ]
     if args.overwrite:
         cmd.append("--overwrite")
-    return run_step(f"OCR pages {args.start_page}..{args.end_page} ({args.engine})", cmd, dry_run=args.dry_run)
+    return run_step(
+        f"OCR pages {args.start_page}..{args.end_page} ({args.engine})",
+        cmd,
+        env_overrides={"PYTHONUNBUFFERED": "1"},
+        dry_run=args.dry_run,
+    )
 
 
 def _cmd_index(args: argparse.Namespace, profile: str) -> int:
