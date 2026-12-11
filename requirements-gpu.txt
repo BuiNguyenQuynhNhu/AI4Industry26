@@ -1,0 +1,19 @@
+# Full GPU inference & offline Docker dependencies (pin Python 3.11 or 3.12 + CUDA)
+-r requirements.txt
+
+# Unified Backbone: Qwen/Qwen3.5-4B (natively multimodal VLM, Apache 2.0)
+torch>=2.4
+torchvision>=0.19
+transformers>=4.51
+accelerate>=1.0
+safetensors>=0.4
+sentencepiece>=0.2
+bitsandbytes>=0.45
+
+# System 1: Laya 0.5 + vega-U decision engine (Apache 2.0)
+laya>=0.5
+vegaml>=0.1
+
+# Hybrid Retrieval & Cross-Encoder Reranker (MIT / Apache 2.0)
+FlagEmbedding>=1.3
+faiss-cpu>=1.8

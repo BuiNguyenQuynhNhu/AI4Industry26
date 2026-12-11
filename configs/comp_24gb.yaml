@@ -1,0 +1,61 @@
+# Competition / Server 24 GB+ GPU profile (e.g., L4 / RTX 3090 / 4090 / A10) — Variant C1 (~5.92B total <= 7.0B)
+profile_name: comp_24gb
+variant: C1
+
+paths:
+  pdf_path: data/Data-AI4I-Hackathon.pdf
+  corpus_dir: data/corpus/pages
+  glossary_path: data/corpus/glossary.json
+  formula_registry_path: data/corpus/formula_registry.json
+  page_images_dir: data/page_images/full
+  page_crops_dir: data/page_images/crops
+  index_dir: data/index
+  calibration_path: models/qwen35-4b-port/calibration.json
+
+engine:
+  backend: vega_u
+  reader_model_id: models/Qwen3.5-4B
+  vega_preset_or_port: models/qwen35-4b-port
+  quantization: none               # Full BF16 precision (no quantization loss)
+  dtype: bfloat16
+  device_map: auto
+  strict_single_instance: true
+  offline_only: true
+  max_new_tokens: 768
+  temperature_sc: 0.25
+  max_image_side: 1536
+  max_images_per_call: 2
+
+retrieval:
+  embed_model_id: models/bge-m3
+  embed_device: cuda
+  use_reranker: true
+  reranker_model_id: models/bge-reranker-v2-m3
+  reranker_device: cuda
+  rrf_k: 60
+  sparse_top_k: 40
+  dense_top_k: 40
+  fused_top_k: 30
+  rerank_top_k: 10
+  max_parents: 6
+  child_max_tokens: 320
+  child_overlap_tokens: 50
+
+pipeline:
+  mode: accuracy
+  match_limit_seconds: 90.0
+  watchdog_seconds: 65.0
+  critique_deadline_seconds: 45.0
+  fast_path_min_prob: 0.92
+  fast_path_min_margin: 0.35
+  multi_select_threshold: 0.55
+  judge_reject_threshold: 0.40
+  enable_crag_retry: true
+  enable_visual_escalation: true
+  self_consistency_k: 2
+  sandbox_timeout_seconds: 2.0
+  fusion_weights:
+    system1: 0.25
+    system2: 0.50
+    judge: 0.25
+  param_limit: 7000000000

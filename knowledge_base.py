@@ -1,8 +1,9 @@
+import contextlib
 import json
 import math
 import sqlite3
 from pathlib import Path
-from typing import Callable, Sequence
+from typing import Callable, Iterator, Sequence
 
 
 def split_into_chunks(text: str, max_chars: int = 1400, overlap: int = 200) -> list[str]:
@@ -61,8 +62,14 @@ class KnowledgeBase:
                 "CREATE INDEX IF NOT EXISTS idx_chunks_source ON chunks(source)"
             )
 
-    def _connect(self) -> sqlite3.Connection:
-        return sqlite3.connect(self.database_path)
+    @contextlib.contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        connection = sqlite3.connect(self.database_path)
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
 
     def add_document(
         self,

@@ -2,6 +2,13 @@
 .idead
 .env
 .venv/
+.hf_cache/
+.triton_cache/
 __pycache__/
 *.py[cod]
 data/*.sqlite3
+data/index/
+data/page_images/
+models/
+eval/outputs/
+*.log
