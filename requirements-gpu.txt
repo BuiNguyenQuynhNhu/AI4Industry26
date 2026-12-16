@@ -1,9 +1,9 @@
-# Full GPU inference & offline Docker dependencies (pin Python 3.11 or 3.12 + CUDA)
+# Full GPU inference dependencies (Python 3.12, CUDA 12.6)
 -r requirements.txt
 
 # Unified Backbone: Qwen/Qwen3.5-4B (natively multimodal VLM, Apache 2.0)
-torch>=2.4
-torchvision>=0.19
+torch==2.6.0+cu126
+torchvision==0.21.0+cu126
 transformers>=4.51
 accelerate>=1.0
 safetensors>=0.4

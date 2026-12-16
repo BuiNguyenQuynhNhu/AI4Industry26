@@ -1,8 +1,10 @@
 services:
   app:
+    image: nhu9889/ai4industry:latest
     build:
       context: .
-    image: ai4i-rag:latest
+      tags:
+        - nhu9889/ai4industry:v1.0.1
     ports:
       - "9009:9009"
     environment:
@@ -12,7 +14,10 @@ services:
     volumes:
       - hf-cache:/root/.cache/huggingface
     networks:
-      - tunnel-net
+      default: {}
+      tunnel-net:
+        aliases:
+          - ${TUNNEL_DOMAIN:-ai4industry-9009}
     restart: unless-stopped
     healthcheck:
       test:
@@ -30,5 +35,5 @@ volumes:
 
 networks:
   tunnel-net:
+    external: true
     name: tunnel-net
-    driver: bridge

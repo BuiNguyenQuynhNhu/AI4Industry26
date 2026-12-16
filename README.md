@@ -114,15 +114,30 @@ streamlit run app.py
 
 ### Bước 7 — Chạy bằng Docker (một service, cổng 9009)
 ```bash
-# Build image rồi khởi động UI: http://localhost:9009
-docker compose up --build
+# Đăng nhập Docker Hub (nếu chưa đăng nhập)
+docker login -u nhu9889
 
-# Chạy nền
-docker compose up --build -d
+# Tạo tunnel network nếu chưa có (network dùng chung bên ngoài Compose)
+docker network inspect tunnel-net >/dev/null 2>&1 || docker network create tunnel-net
+
+# Build và push cùng lúc hai tag latest + v1.0.1
+docker compose build --push app
+
+# Tải image từ Docker Hub và chạy UI: http://localhost:9009
+docker compose pull app
+docker compose up -d
+
+# Xem log
+docker compose logs -f app
 
 # Dừng service (model cache vẫn được giữ trong named volume hf-cache)
 docker compose down
 ```
+
+Release: `nhu9889/ai4industry:v1.0.1` (cũng có tag `latest`). PyTorch được pin ở bản CUDA 12.6 để tránh
+image tăng kích thước do tự động cài các phiên bản CUDA mới hơn.
+Service được nối vào external Docker network `tunnel-net` với DNS alias mặc định `ai4industry-9009`.
+Có thể đặt `TUNNEL_DOMAIN` trong môi trường hoặc file `.env` cạnh Compose để đổi alias theo tunnel đang dùng.
 
 Image cài sẵn dependencies và tạo BM25 index từ các trang Markdown hiện có trong `data/corpus/pages/`.
 Lần khởi động đầu tiên cần kết nối Hugging Face để tải model `Qwen/Qwen3.5-0.8B`; các lần sau dùng lại
