@@ -112,20 +112,25 @@ streamlit run app.py
 
 </details>
 
-### Bước 7 — Chạy bằng Docker (WSL / Linux / GPU Server — chỉ 2 lệnh)
+### Bước 7 — Chạy bằng Docker (một service, cổng 9009)
 ```bash
-# 1) Chạy lần đầu: trích ảnh + probe Laya 0.5 + OCR trang 239-248 + build index + hỏi thử câu 10BASE-T
-#    (tự nhận VRAM GPU: 4GB -> dev_local 0.8B, 16GB -> comp_16gb 4B, 24GB+ -> comp_24gb 4B)
-docker compose run --rm init
-# Hoặc OCR toàn bộ 271 trang: OCR_START=1 OCR_END=271 docker compose run --rm init
+# Build image rồi khởi động UI: http://localhost:9009
+docker compose up --build
 
-# 2) Mở giao diện web thi đấu (http://localhost:8501):
-docker compose up
+# Chạy nền
+docker compose up --build -d
 
-# Đóng gói image self-contained offline để nộp bài (15/12) & test rút mạng:
-docker build -t ai4i-rag-laya:2026 .
-docker compose run --rm verify
+# Dừng service (model cache vẫn được giữ trong named volume hf-cache)
+docker compose down
 ```
+
+Image cài sẵn dependencies và tạo BM25 index từ các trang Markdown hiện có trong `data/corpus/pages/`.
+Lần khởi động đầu tiên cần kết nối Hugging Face để tải model `Qwen/Qwen3.5-0.8B`; các lần sau dùng lại
+volume `hf-cache`. Profile mặc định là `dev_local`, phù hợp GPU phổ thông và có thể chạy CPU (chậm hơn).
+Corpus hiện tại chỉ có các trang đã OCR trong repository; để lập chỉ mục toàn bộ tài liệu, cần OCR các trang
+còn lại trước khi build image. Compose cũng tạo bridge network `tunnel-net` và gắn service `app` vào đó để
+tunnel container khác có thể kết nối vào cùng network. Đây là image chạy cần mạng ở lần tải model đầu,
+không phải image air-gapped.
 
 ---
 

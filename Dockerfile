@@ -1,14 +1,15 @@
-# Stage 1: Dev / runtime image (mounts ./data and ./models via docker-compose.yml)
 # Ubuntu 24.04 ships stable Python 3.12 (avoids Ubuntu 22.04's python3.11.0rc1 bug with torch._dynamo).
 # CUDA 12.6 + PyTorch cu126 wheels run on any host NVIDIA driver >= 12.6 (incl. 12.9, T4/L4).
-FROM nvidia/cuda:12.6.3-runtime-ubuntu24.04 AS base
+FROM nvidia/cuda:12.6.3-runtime-ubuntu24.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     VIRTUAL_ENV=/opt/venv \
     PATH="/opt/venv/bin:$PATH" \
-    AI4I_PROFILE=auto
+    AI4I_PROFILE=dev_local \
+    AI4I_OFFLINE=0 \
+    HF_HOME=/root/.cache/huggingface
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 \
@@ -44,19 +45,8 @@ COPY eval ./eval
 COPY main.py app.py cli_infer.py knowledge_base.py ollama_client.py pdf_ingestion.py ./
 COPY data/corpus ./data/corpus
 
-EXPOSE 8501
+RUN python scripts/build_index.py --profile dev_local --bm25-only
 
-CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]
+EXPOSE 9009
 
-# Stage 2: Self-contained air-gapped submission image (`docker build -t ai4i-rag-laya:2026 .`)
-FROM base AS release
-
-ENV HF_HUB_OFFLINE=1 \
-    TRANSFORMERS_OFFLINE=1 \
-    HF_DATASETS_OFFLINE=1 \
-    AI4I_OFFLINE=1 \
-    AI4I_PROFILE=comp_16gb
-
-COPY data/index ./data/index
-COPY data/page_images ./data/page_images
-COPY models ./models
+CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=9009", "--server.headless=true"]
