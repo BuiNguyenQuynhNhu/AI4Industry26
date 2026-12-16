@@ -24,7 +24,7 @@ WORKDIR /app
 COPY requirements.txt requirements-gpu.txt ./
 RUN pip install --upgrade pip && \
     pip install --index-url https://download.pytorch.org/whl/cu126 \
-        torch==2.6.0+cu126 torchvision==0.21.0+cu126 && \
+        torch==2.6.0+cu126 torchvision==0.21.0+cu126 torchaudio==2.6.0+cu126 && \
     pip install --upgrade-strategy only-if-needed -r requirements-gpu.txt huggingface_hub
 
 COPY configs ./configs

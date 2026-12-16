@@ -156,12 +156,25 @@ def _cmd_setup(args: argparse.Namespace, profile: str, gpu_name: str, vram_mb: i
     print(f"Python  : {sys.version.split()[0]}")
     print(f"GPU     : {gpu_name} ({vram_mb} MiB)")
     print(f"Profile : {profile}")
-    if sys.version_info >= (3, 13):
+    if sys.version_info >= (3, 14):
         print(
-            "WARNING : Python 3.13+ detected. For full GPU training/inference (torch/vegaml/faiss/bitsandbytes), "
-            "Python 3.11 or 3.12 is recommended (used by Kaggle, Colab, and Dockerfile)."
+            "WARNING : Python 3.14+ detected. The pinned GPU wheels (torch==2.6.0+cu126 / torchvision==0.21.0+cu126) "
+            "support Python 3.10-3.13 only. Python 3.12 is recommended (used by Kaggle, Colab, and Dockerfile)."
+        )
+    elif sys.version_info >= (3, 13):
+        print(
+            "WARNING : Python 3.13 detected. GPU wheels exist for this version, but Python 3.11 or 3.12 is the "
+            "tested combination (used by Kaggle, Colab, and Dockerfile)."
         )
     if args.install_gpu:
+        if sys.version_info >= (3, 14):
+            print(
+                "ERROR   : --install-gpu requires Python 3.10-3.13 because torch==2.6.0+cu126 has no cp314 wheel. "
+                "Re-run with Python 3.12 (e.g. Docker: image nhu9889/ai4industry) or pass `--skip setup` if the "
+                "dependencies are already managed elsewhere.",
+                flush=True,
+            )
+            raise SystemExit(1)
         run_step(
             "Install GPU requirements",
             [sys.executable, "-m", "pip", "install", "-q", "-r", "requirements-gpu.txt", "huggingface_hub"],
