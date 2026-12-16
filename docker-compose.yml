@@ -4,20 +4,28 @@ services:
     build:
       context: .
       tags:
-        - nhu9889/ai4industry:v1.0.1
+        - nhu9889/ai4industry:v1.0.3
     ports:
       - "9009:9009"
     environment:
       AI4I_PROFILE: dev_local
       AI4I_OFFLINE: "0"
       HF_HOME: /root/.cache/huggingface
+      OCR_ENGINE: ${OCR_ENGINE:-qwen_vl}
+      OCR_MODEL_ID: ${OCR_MODEL_ID:-Qwen/Qwen3.5-4B}
+      OCR_QUANTIZATION: ${OCR_QUANTIZATION:-4bit}
     volumes:
       - hf-cache:/root/.cache/huggingface
+      - ocr-pages:/app/data/corpus/pages
+      - page-images:/app/data/page_images
+      - search-index:/app/data/index
+      - ocr-state:/var/lib/ai4industry
     networks:
       default: {}
       tunnel-net:
         aliases:
           - ${TUNNEL_DOMAIN:-ai4industry-9009}
+    gpus: all
     restart: unless-stopped
     healthcheck:
       test:
@@ -28,10 +36,14 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 10m
+      start_period: 24h
 
 volumes:
   hf-cache:
+  ocr-pages:
+  page-images:
+  search-index:
+  ocr-state:
 
 networks:
   tunnel-net:

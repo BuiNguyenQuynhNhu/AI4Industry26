@@ -120,7 +120,7 @@ docker login -u nhu9889
 # Tạo tunnel network nếu chưa có (network dùng chung bên ngoài Compose)
 docker network inspect tunnel-net >/dev/null 2>&1 || docker network create tunnel-net
 
-# Build và push cùng lúc hai tag latest + v1.0.1
+# Build và push cùng lúc hai tag latest + v1.0.3
 docker compose build --push app
 
 # Tải image từ Docker Hub và chạy UI: http://localhost:9009
@@ -134,18 +134,20 @@ docker compose logs -f app
 docker compose down
 ```
 
-Release: `nhu9889/ai4industry:v1.0.1` (cũng có tag `latest`). PyTorch được pin ở bản CUDA 12.6 để tránh
+Release: `nhu9889/ai4industry:v1.0.3` (cũng có tag `latest`). PyTorch được pin ở bản CUDA 12.6 để tránh
 image tăng kích thước do tự động cài các phiên bản CUDA mới hơn.
 Service được nối vào external Docker network `tunnel-net` với DNS alias mặc định `ai4industry-9009`.
 Có thể đặt `TUNNEL_DOMAIN` trong môi trường hoặc file `.env` cạnh Compose để đổi alias theo tunnel đang dùng.
 
-Image cài sẵn dependencies và tạo BM25 index từ các trang Markdown hiện có trong `data/corpus/pages/`.
-Lần khởi động đầu tiên cần kết nối Hugging Face để tải model `Qwen/Qwen3.5-0.8B`; các lần sau dùng lại
-volume `hf-cache`. Profile mặc định là `dev_local`, phù hợp GPU phổ thông và có thể chạy CPU (chậm hơn).
-Corpus hiện tại chỉ có các trang đã OCR trong repository; để lập chỉ mục toàn bộ tài liệu, cần OCR các trang
-còn lại trước khi build image. Compose cũng tạo bridge network `tunnel-net` và gắn service `app` vào đó để
-tunnel container khác có thể kết nối vào cùng network. Đây là image chạy cần mạng ở lần tải model đầu,
-không phải image air-gapped.
+Khi container chạy lần đầu, entrypoint trích xuất tất cả trang của PDF rồi OCR bằng Qwen-VL
+(`Qwen/Qwen3.5-4B`, 4-bit) trên GPU, sau đó tạo lại BM25 index và mới khởi động UI. Compose cấp GPU bằng
+`gpus: all`; host cần NVIDIA Container Toolkit và GPU tương thích (ví dụ L40). Có thể đổi model hoặc lượng tử
+qua `OCR_MODEL_ID` và `OCR_QUANTIZATION`. Lần đầu có thể mất nhiều thời gian; theo dõi bằng
+`docker compose logs -f app`. Các trang ảnh, Markdown OCR, index và dấu hoàn tất OCR được lưu trong named volumes,
+nên restart hoặc recreate container không chạy OCR lại. Không dùng `docker compose down -v` nếu muốn giữ dữ liệu OCR.
+Nếu lần đầu bị gián đoạn, lần khởi động kế tiếp tiếp tục trên các file đã tạo và chỉ đánh dấu hoàn tất sau khi
+build index thành công. Model `Qwen/Qwen3.5-0.8B` được tải từ Hugging Face khi UI khởi tạo lần đầu và cache trong
+volume `hf-cache`; lần sau dùng lại cache. Image cần mạng ở lần tải model đầu, không phải image air-gapped.
 
 ---
 
