@@ -5,8 +5,11 @@
 
 # Unified Backbone: Qwen/Qwen3.5-4B (natively multimodal VLM, Apache 2.0)
 # Pinned wheels ship for Python 3.10-3.13 (no cp314 build -> use Python 3.12 on 3.14+).
+# Keep torch/torchvision/torchaudio on the same 2.6.0 release: transformers imports any
+# torchaudio it finds, and a stale base-image torchaudio crashes with an ABI symbol error.
 torch==2.6.0+cu126
 torchvision==0.21.0+cu126
+torchaudio==2.6.0+cu126
 transformers>=4.51
 accelerate>=1.0
 safetensors>=0.4

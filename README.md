@@ -24,7 +24,7 @@ Hệ thống **Dual-Process Multimodal RAG** vận hành **100% offline**, tổn
 
 ## 2. Cài đặt nhanh
 
-> **Lưu ý Python:** Các wheel GPU (`torch==2.6.0+cu126`, `torchvision==0.21.0+cu126`) chỉ có bản dựng cho **Python 3.10–3.13** (đã pin Python 3.12 trong `Dockerfile`); **Python 3.14+ sẽ không cài được** và `main.py` sẽ báo lỗi rõ ràng trước khi gọi `pip`. `requirements-gpu.txt` đã tự khai báo `--extra-index-url https://download.pytorch.org/whl/cu126` nên cài trực tiếp được bằng một lệnh.
+> **Lưu ý Python:** Các wheel GPU (`torch==2.6.0+cu126`, `torchvision==0.21.0+cu126`, `torchaudio==2.6.0+cu126`) chỉ có bản dựng cho **Python 3.10–3.13** (đã pin Python 3.12 trong `Dockerfile`); **Python 3.14+ sẽ không cài được** và `main.py` sẽ báo lỗi rõ ràng trước khi gọi `pip`. `requirements-gpu.txt` đã tự khai báo `--extra-index-url https://download.pytorch.org/whl/cu126` nên cài trực tiếp được bằng một lệnh, và luôn ghim `torchaudio` cùng phiên bản với `torch` để tránh lỗi ABI `undefined symbol: aoti_torch_abi_version` khi môi trường có sẵn `torchaudio` cũ hơn/mới hơn.
 
 ```bash
 # Laptop dev / test nhẹ (không cần GPU weights):
