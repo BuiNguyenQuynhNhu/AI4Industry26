@@ -1,0 +1,50 @@
+#!/bin/sh
+set -eu
+
+pdf_path=/app/data/Data-AI4I-Hackathon.pdf
+images_dir=/app/data/page_images/full
+pages_dir=/app/data/corpus/pages
+index_dir=/app/data/index
+state_dir=/var/lib/ai4industry
+complete_marker="$state_dir/full-pdf-ocr-complete"
+
+mkdir -p "$state_dir" "$images_dir" "$pages_dir" "$index_dir"
+
+if [ ! -f "$complete_marker" ]; then
+    if [ ! -f "$pdf_path" ]; then
+        echo "ERROR: source PDF not found: $pdf_path" >&2
+        exit 1
+    fi
+
+    echo "First start: extracting all pages from $pdf_path"
+    python scripts/extract_scan_images.py \
+        --pdf "$pdf_path" \
+        --out-dir "$images_dir"
+
+    echo "First start: OCR all extracted pages with ${OCR_ENGINE:-tesseract}"
+    python scripts/ocr_pages.py \
+        --images-dir "$images_dir" \
+        --out-dir "$pages_dir" \
+        --engine "${OCR_ENGINE:-tesseract}" \
+        --model-id "${OCR_MODEL_ID:-Qwen/Qwen3.5-4B}" \
+        --quantization "${OCR_QUANTIZATION:-4bit}" \
+        --start-page 1 \
+        --end-page 9999
+
+    echo "First start: building the search index from the complete OCR corpus"
+    python scripts/build_index.py \
+        --profile "${AI4I_PROFILE:-dev_local}" \
+        --corpus-dir "$pages_dir" \
+        --index-dir "$index_dir" \
+        --bm25-only
+
+    touch "$complete_marker"
+    echo "Full-PDF OCR and index build completed."
+else
+    echo "Full-PDF OCR already completed; starting the app without re-running OCR."
+fi
+
+exec streamlit run app.py \
+    --server.address=0.0.0.0 \
+    --server.port=9009 \
+    --server.headless=true
