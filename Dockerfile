@@ -33,9 +33,10 @@ COPY scripts ./scripts
 COPY eval ./eval
 COPY main.py app.py cli_infer.py knowledge_base.py ollama_client.py pdf_ingestion.py ./
 COPY data/corpus ./data/corpus
+COPY data/Data-AI4I-Hackathon.pdf ./data/Data-AI4I-Hackathon.pdf
 
 RUN python scripts/build_index.py --profile dev_local --bm25-only
 
 EXPOSE 9009
 
-CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=9009", "--server.headless=true"]
+ENTRYPOINT ["sh", "scripts/docker-entrypoint.sh"]
