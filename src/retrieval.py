@@ -31,35 +31,42 @@ class Reranker(Protocol):
 class BGEM3Embedder:
     """Offline-capable BAAI/bge-m3 embedder returning Dense + Sparse lexical representations."""
 
-    def __init__(self, model_id_or_path: str, device: str = "cuda", use_fp16: bool = True):
+    def __init__(
+        self,
+        model_id_or_path: str,
+        device: str = "cuda",
+        use_fp16: bool = True,
+        batch_size: int = 16,
+    ):
         from FlagEmbedding import BGEM3FlagModel  # lazy import for heavy GPU deps
 
         self.model_id = model_id_or_path
         self.device = device
+        self.batch_size = max(1, int(batch_size))
         self.model = BGEM3FlagModel(
             model_id_or_path,
             use_fp16=(use_fp16 and device != "cpu"),
             device=device,
         )
 
-    def embed_dense(self, texts: Sequence[str], batch_size: int = 16) -> np.ndarray:
+    def embed_dense(self, texts: Sequence[str], batch_size: int | None = None) -> np.ndarray:
         if not texts:
             return np.zeros((0, 0), dtype=np.float32)
         out = self.model.encode(
             list(texts),
-            batch_size=batch_size,
+            batch_size=self.batch_size if batch_size is None else batch_size,
             return_dense=True,
             return_sparse=False,
             return_colbert_vecs=False,
         )
         return np.asarray(out["dense_vecs"], dtype=np.float32)
 
-    def embed_sparse(self, texts: Sequence[str], batch_size: int = 16) -> list[dict[str, float]]:
+    def embed_sparse(self, texts: Sequence[str], batch_size: int | None = None) -> list[dict[str, float]]:
         if not texts:
             return []
         out = self.model.encode(
             list(texts),
-            batch_size=batch_size,
+            batch_size=self.batch_size if batch_size is None else batch_size,
             return_dense=False,
             return_sparse=True,
             return_colbert_vecs=False,
@@ -69,12 +76,16 @@ class BGEM3Embedder:
             for item in out["lexical_weights"]
         ]
 
-    def embed_both(self, texts: Sequence[str], batch_size: int = 16) -> tuple[np.ndarray, list[dict[str, float]]]:
+    def embed_both(
+        self,
+        texts: Sequence[str],
+        batch_size: int | None = None,
+    ) -> tuple[np.ndarray, list[dict[str, float]]]:
         if not texts:
             return np.zeros((0, 0), dtype=np.float32), []
         out = self.model.encode(
             list(texts),
-            batch_size=batch_size,
+            batch_size=self.batch_size if batch_size is None else batch_size,
             return_dense=True,
             return_sparse=True,
             return_colbert_vecs=False,
@@ -93,23 +104,34 @@ class BGEM3Embedder:
 class BGEReranker:
     """Offline-capable BAAI/bge-reranker-v2-m3 cross-encoder reranker."""
 
-    def __init__(self, model_id_or_path: str, device: str = "cuda", use_fp16: bool = True):
+    def __init__(
+        self,
+        model_id_or_path: str,
+        device: str = "cuda",
+        use_fp16: bool = True,
+        batch_size: int = 16,
+    ):
         from FlagEmbedding import FlagReranker  # lazy import
 
         self.model_id = model_id_or_path
         self.device = device
+        self.batch_size = max(1, int(batch_size))
         self.model = FlagReranker(
             model_id_or_path,
             use_fp16=(use_fp16 and device != "cpu"),
             devices=[device] if device else None,
         )
 
-    def score_pairs(self, pairs: Sequence[tuple[str, str]], batch_size: int = 16) -> list[float]:
+    def score_pairs(
+        self,
+        pairs: Sequence[tuple[str, str]],
+        batch_size: int | None = None,
+    ) -> list[float]:
         if not pairs:
             return []
         scores = self.model.compute_score(
             [[q, d] for q, d in pairs],
-            batch_size=batch_size,
+            batch_size=self.batch_size if batch_size is None else batch_size,
             normalize=True,
         )
         if isinstance(scores, (int, float)):

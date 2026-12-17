@@ -53,6 +53,8 @@ class RetrievalConfig:
     dense_top_k: int = 40
     fused_top_k: int = 30
     rerank_top_k: int = 10
+    embed_batch_size: int = 16
+    rerank_batch_size: int = 16
     max_parents: int = 5
     child_max_tokens: int = 320
     child_overlap_tokens: int = 50
@@ -115,6 +117,8 @@ def detect_auto_profile() -> str:
         ).strip()
         if out:
             vram_mb = int(float(out.splitlines()[0].strip()))
+            if vram_mb >= 40_000:
+                return "comp_l40"
             if vram_mb >= 22_000:
                 return "comp_24gb"
             if vram_mb >= 10_000:

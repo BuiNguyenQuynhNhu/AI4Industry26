@@ -62,6 +62,8 @@ def resolve_profile(explicit: str | None) -> tuple[str, str, int]:
     env_profile = os.getenv("AI4I_PROFILE", "").strip()
     if env_profile and env_profile.lower() != "auto":
         return env_profile, gpu_name, vram_mb
+    if vram_mb >= 40_000:
+        return "comp_l40", gpu_name, vram_mb
     if vram_mb >= 22_000:
         return "comp_24gb", gpu_name, vram_mb
     if vram_mb >= 10_000:

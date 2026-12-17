@@ -25,6 +25,8 @@ engine:
   temperature_sc: 0.25
   max_image_side: 1536
   max_images_per_call: 2
+  s1_max_context_chars: 4200
+  s2_max_context_chars: 6000
 
 retrieval:
   embed_model_id: models/bge-m3
@@ -37,6 +39,8 @@ retrieval:
   dense_top_k: 40
   fused_top_k: 30
   rerank_top_k: 10
+  embed_batch_size: 24
+  rerank_batch_size: 24
   max_parents: 6
   child_max_tokens: 320
   child_overlap_tokens: 50

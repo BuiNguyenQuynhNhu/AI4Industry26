@@ -654,9 +654,17 @@ def build_pipeline_from_config(
     embedder: Embedder | None = None
     reranker: Reranker | None = None
     if load_dense_models and index.stats()["has_dense"]:
-        embedder = BGEM3Embedder(config.retrieval.embed_model_id, device=config.retrieval.embed_device)
+        embedder = BGEM3Embedder(
+            config.retrieval.embed_model_id,
+            device=config.retrieval.embed_device,
+            batch_size=config.retrieval.embed_batch_size,
+        )
     if load_dense_models and config.retrieval.use_reranker:
-        reranker = BGEReranker(config.retrieval.reranker_model_id, device=config.retrieval.reranker_device)
+        reranker = BGEReranker(
+            config.retrieval.reranker_model_id,
+            device=config.retrieval.reranker_device,
+            batch_size=config.retrieval.rerank_batch_size,
+        )
 
     if config.engine.backend == "vega_u":
         unified = UnifiedQwenVegaEngine(config.engine, calibration=calibration)
