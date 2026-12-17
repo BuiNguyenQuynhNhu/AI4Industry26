@@ -1,15 +1,15 @@
 services:
   app:
-    image: nhu9889/ai4industry:v2
+    image: nhu9889/ai4industry:v3
     build:
       context: .
       tags:
-        - nhu9889/ai4industry:v2
+        - nhu9889/ai4industry:v3
     ports:
       - "9009:9009"
     environment:
       AI4I_PROFILE: comp_l40
-      AI4I_OFFLINE: "0"
+      AI4I_OFFLINE: "1"
       HF_HOME: /root/.cache/huggingface
       OCR_ENGINE: ${OCR_ENGINE:-qwen_vl}
       OCR_MODEL_ID: ${OCR_MODEL_ID:-Qwen/Qwen3.5-4B}

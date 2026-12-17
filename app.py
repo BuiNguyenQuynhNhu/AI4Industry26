@@ -35,7 +35,7 @@ with st.sidebar:
     st.header("Cấu hình thi đấu")
     _env_prof = os.getenv("AI4I_PROFILE", "auto").strip()
     _default_prof = detect_auto_profile() if _env_prof.lower() in {"", "auto"} else _env_prof
-    _prof_opts = ["comp_16gb", "comp_24gb", "dev_local"]
+    _prof_opts = ["comp_l40", "comp_16gb", "comp_24gb", "dev_local"]
     profile = st.selectbox(
         "Profile phần cứng",
         options=_prof_opts,

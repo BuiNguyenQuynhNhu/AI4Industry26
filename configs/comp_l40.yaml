@@ -15,12 +15,12 @@ paths:
 engine:
   backend: vega_u
   reader_model_id: models/Qwen3.5-4B
-  vega_preset_or_port: "4b"
+  vega_preset_or_port: models/qwen35-4b-port
   quantization: none
   dtype: bfloat16
   device_map: auto
   strict_single_instance: true
-  offline_only: false
+  offline_only: true
   max_new_tokens: 768
   temperature_sc: 0.25
   max_image_side: 1792
@@ -29,9 +29,9 @@ engine:
   s2_max_context_chars: 7800
 
 retrieval:
-  embed_model_id: BAAI/bge-m3
+  embed_model_id: models/bge-m3
   embed_device: cuda
-  use_reranker: true
+  use_reranker: false
   reranker_model_id: BAAI/bge-reranker-v2-m3
   reranker_device: cuda
   rrf_k: 60

@@ -176,9 +176,9 @@ class UnifiedQwenVegaEngine(BaseDecisionEngine, BaseReasoner):
 
         # Prefer local port directory generated via vegaml.attach(); otherwise load preset ("4b" / "0.8b").
         if Path(target).is_dir():
-            self._vega = vegaml.load(str(target), **load_kwargs)
+            self._vega = vegaml.load(str(target), backbone=self.config.reader_model_id, **load_kwargs)
         else:
-            self._vega = vegaml.load(target, **load_kwargs)
+            self._vega = vegaml.load(target, backbone=self.config.reader_model_id, **load_kwargs)
 
         # Reuse the exact same Qwen3.5-4B PyTorch instance already held by vegaml!
         found_model = _find_torch_generative_model(self._vega)
