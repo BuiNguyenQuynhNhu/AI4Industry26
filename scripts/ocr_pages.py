@@ -19,7 +19,8 @@ OCR_SYSTEM_PROMPT = (
     "3. Mọi CÔNG THỨC viết bằng LaTeX (`$...$` inline hoặc `$$...$$` block).\n"
     "4. Mọi HÌNH VẼ / SƠ ĐỒ / KHUNG DỮ LIỆU / BIỂU ĐỒ THỜI GIAN thêm thẻ `[FIGURE:pXXX_fN | img:page_XXX.png]` "
     "và mô tả ngắn cấu trúc, nhãn chữ, thứ tự trường bit/byte.\n"
-    "5. KHÔNG tự bịa nội dung không có trên ảnh; giữ chính xác mã chuẩn (`10BASE-T`, `RS-485`, `PROFIBUS-DP`, `AS-i`, `µs`, `ms`, `kbps`, `Mbps`)."
+    "5. KHÔNG tự bịa nội dung không có trên ảnh; giữ chính xác mã chuẩn (`10BASE-T`, `RS-485`, `PROFIBUS-DP`, `AS-i`, `µs`, `ms`, `kbps`, `Mbps`).\n"
+    "6. CHỈ xuất trực tiếp Markdown cuối cùng; KHÔNG viết phân tích, kế hoạch hay quá trình suy luận."
 )
 
 
@@ -32,6 +33,28 @@ def _strip_markdown_fence(text: str) -> str:
     stripped = text.strip()
     match = re.fullmatch(r"```(?:markdown|md)?\s*\n(.*?)\n```", stripped, flags=re.DOTALL | re.IGNORECASE)
     return match.group(1).strip() if match else stripped
+
+
+_SPECIAL_TOKEN_RE = re.compile(r"<\|[^|>]+\|>")
+
+
+def _apply_ocr_chat_template(processor, messages: list[dict]):
+    kwargs = {"add_generation_prompt": True, "tokenize": True, "return_dict": True, "return_tensors": "pt"}
+    try:
+        # Qwen3.5 thinking mode is on by default; OCR needs only the final Markdown.
+        return processor.apply_chat_template(messages, enable_thinking=False, **kwargs)
+    except TypeError:
+        return processor.apply_chat_template(messages, **kwargs)
+
+
+def _decode_ocr_text(processor, token_ids) -> str:
+    """Decode generated tokens, dropping any reasoning trace so only the final answer remains."""
+    raw = processor.decode(token_ids, skip_special_tokens=False)
+    if "</think>" in raw:
+        raw = raw.rsplit("</think>", 1)[-1]
+    elif "<think>" in raw:
+        return ""  # generation stopped while still thinking: no final answer was produced
+    return _SPECIAL_TOKEN_RE.sub("", raw).strip()
 
 
 def _ocr_with_tesseract(img_path: Path, lang: str = "vie+eng") -> str:
@@ -113,13 +136,7 @@ def main(argv: list[str] | None = None) -> int:
                 {"role": "system", "content": OCR_SYSTEM_PROMPT},
                 {"role": "user", "content": [{"type": "image", "image": rgb}, {"type": "text", "text": user_prompt}]},
             ]
-            inputs = processor.apply_chat_template(
-                messages,
-                add_generation_prompt=True,
-                tokenize=True,
-                return_dict=True,
-                return_tensors="pt",
-            ).to(model.device)
+            inputs = _apply_ocr_chat_template(processor, messages).to(model.device)
             with torch.inference_mode():
                 out = model.generate(
                     **inputs,
@@ -128,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
                     repetition_penalty=args.repetition_penalty,
                 )
             body = _strip_markdown_fence(
-                processor.decode(out[0][inputs["input_ids"].shape[-1] :], skip_special_tokens=True)
+                _decode_ocr_text(processor, out[0][inputs["input_ids"].shape[-1] :])
             )
 
         header = f"<!-- PAGE {pnum} | SOURCE {img_path.name} | ENGINE {args.engine} -->\n"
