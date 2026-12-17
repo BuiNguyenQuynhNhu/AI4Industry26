@@ -1,0 +1,13 @@
+<!-- PAGE 224 | SOURCE page_224.png | ENGINE qwen_vl -->
+```markdown
+# 4.6 AS-i
+
+cầu đơn giản và hiệu suất của các bức điện, nên khả năng tự đồng bộ và phối hợp phát hiện lỗi cũng cần được quan tâm.
+
+Từ các lý do nêu trên, một phương pháp mã hóa bit mới được đưa ra - phương pháp điều chế xung xoay chiều APM (Alternate Pulse Modulation). APM có thể xem như sự kết hợp giữa hai phương pháp AFP (Alternate Flanks Pulse) và mã Manchester (xem phần 2.7). Hình 4.31 minh họa nguyên lý làm việc của phương pháp này.
+
+## Hình 4.31: Mã hóa đường truyền AS-i sử dụng phương pháp APM
+
+Một dây bit cần gửi trước hết được biến đổi sang mã Manchester, với mục đích tạo thông tin đồng bộ và trung hòa sự xuất hiện của các bit 1 và 0. Dòng điện tương ứng từ bộ phát nhờ vào tác động của các cuộn cảm trong mạch cách ly dữ liệu sẽ tạo ra mức tín hiệu điện áp như mong muốn trên đường truyền. Mỗi sườn lên của dòng tạo một xung điện áp âm và ngược lại, mỗi sườn xuống của dòng tạo một xung điện áp dương trên đường truyền. Về phía bên nhận, các xung âm và dương của tín hiệu điện áp sẽ được phát hiện. Dựa vào khoảng cách xuất hiện các xung, bộ thu có thể phân biệt các bit 1 hoặc 0 và tái tạo dây bit nguồn.
+
+| | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | |
