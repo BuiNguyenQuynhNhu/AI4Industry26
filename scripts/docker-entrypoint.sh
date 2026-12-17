@@ -10,7 +10,18 @@ complete_marker="$state_dir/full-pdf-ocr-complete"
 
 mkdir -p "$state_dir" "$images_dir" "$pages_dir" "$index_dir"
 
-if [ ! -f "$complete_marker" ]; then
+page_count=$(find "$pages_dir" -maxdepth 1 -type f -name 'page_*.md' | wc -l | tr -d ' ')
+image_count=$(find "$images_dir" -maxdepth 1 -type f -name 'page_*.png' | wc -l | tr -d ' ')
+index_ready=no
+if [ -f "$index_dir/knowledge.sqlite3" ]; then
+    index_ready=yes
+fi
+
+if [ "$page_count" -ge 271 ] && [ "$image_count" -ge 271 ] && [ "$index_ready" = "yes" ]; then
+    mkdir -p "$state_dir"
+    touch "$complete_marker"
+    echo "Preprocessed OCR corpus and index found; skipping extraction and OCR."
+elif [ ! -f "$complete_marker" ]; then
     if [ ! -f "$pdf_path" ]; then
         echo "ERROR: source PDF not found: $pdf_path" >&2
         exit 1

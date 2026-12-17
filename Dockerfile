@@ -5,7 +5,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PIP_NO_CACHE_DIR=1 \
     VIRTUAL_ENV=/opt/venv \
     PATH="/opt/venv/bin:$PATH" \
-    AI4I_PROFILE=dev_local \
+    AI4I_PROFILE=comp_l40 \
     AI4I_OFFLINE=0 \
     HF_HOME=/root/.cache/huggingface
 
@@ -33,9 +33,9 @@ COPY scripts ./scripts
 COPY eval ./eval
 COPY main.py app.py cli_infer.py knowledge_base.py ollama_client.py pdf_ingestion.py ./
 COPY data/corpus ./data/corpus
+COPY data/page_images ./data/page_images
+COPY data/index ./data/index
 COPY data/Data-AI4I-Hackathon.pdf ./data/Data-AI4I-Hackathon.pdf
-
-RUN python scripts/build_index.py --profile dev_local --bm25-only
 
 EXPOSE 9009
 
