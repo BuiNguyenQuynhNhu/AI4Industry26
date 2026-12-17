@@ -1,10 +1,10 @@
 services:
   app:
-    image: nhu9889/ai4industry:latest
+    image: nhu9889/ai4industry:v2
     build:
       context: .
       tags:
-        - nhu9889/ai4industry:v1.0.4
+        - nhu9889/ai4industry:v2
     ports:
       - "9009:9009"
     environment:
