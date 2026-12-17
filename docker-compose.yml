@@ -4,7 +4,7 @@ services:
     build:
       context: .
       tags:
-        - nhu9889/ai4industry:v1.0.3
+        - nhu9889/ai4industry:v1.0.4
     ports:
       - "9009:9009"
     environment:
@@ -16,9 +16,9 @@ services:
       OCR_QUANTIZATION: ${OCR_QUANTIZATION:-4bit}
     volumes:
       - hf-cache:/root/.cache/huggingface
-      - ocr-pages:/app/data/corpus/pages
-      - page-images:/app/data/page_images
-      - search-index:/app/data/index
+      - processed-pages:/app/data/corpus/pages
+      - processed-page-images:/app/data/page_images
+      - processed-search-index:/app/data/index
       - ocr-state:/var/lib/ai4industry
     networks:
       default: {}
@@ -40,9 +40,9 @@ services:
 
 volumes:
   hf-cache:
-  ocr-pages:
-  page-images:
-  search-index:
+  processed-pages:
+  processed-page-images:
+  processed-search-index:
   ocr-state:
 
 networks:

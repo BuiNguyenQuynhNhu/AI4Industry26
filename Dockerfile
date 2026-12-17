@@ -1,23 +1,7 @@
-FROM python:3.12-slim-bookworm
+FROM nhu9889/ai4industry:v1.0.3
 
-ENV DEBIAN_FRONTEND=noninteractive \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    VIRTUAL_ENV=/opt/venv \
-    PATH="/opt/venv/bin:$PATH" \
-    AI4I_PROFILE=comp_l40 \
-    AI4I_OFFLINE=0 \
-    HF_HOME=/root/.cache/huggingface
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    tesseract-ocr \
-    tesseract-ocr-vie \
-    tesseract-ocr-eng \
-    libgl1 \
-    libglib2.0-0 \
-    && rm -rf /var/lib/apt/lists/* \
-    && python -m venv /opt/venv
+ENV AI4I_PROFILE=comp_l40 \
+    AI4I_OFFLINE=0
 
 WORKDIR /app
 
