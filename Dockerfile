@@ -14,6 +14,7 @@ COPY eval ./eval
 COPY main.py app.py cli_infer.py knowledge_base.py ollama_client.py pdf_ingestion.py ./
 COPY models/Qwen3.5-4B ./models/Qwen3.5-4B
 COPY models/bge-m3 ./models/bge-m3
+COPY models/bge-reranker-v2-m3 ./models/bge-reranker-v2-m3
 COPY models/qwen35-4b-port ./models/qwen35-4b-port
 COPY data/corpus ./data/corpus
 COPY data/page_images ./data/page_images
