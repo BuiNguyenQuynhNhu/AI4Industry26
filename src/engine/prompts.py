@@ -104,8 +104,8 @@ def build_reasoning_prompt(
         )
         schema = (
             '{\n'
-            '  "answers": ["A"],\n'
             '  "reasoning": "Kiểm tra từng vế và kết luận Đúng/Sai",\n'
+            '  "answers": ["A"],\n'
             '  "claims": ["Vế 1 ...", "Vế 2 ..."],\n'
             '  "cited_pages": [10]\n'
             '}'
@@ -135,8 +135,8 @@ def build_reasoning_prompt(
         task_rule = f"Đây là câu hỏi MỘT ĐÁP ÁN. {focus}".strip()
         schema = (
             '{\n'
-            '  "answers": ["A"],\n'
             '  "reasoning": "Giải thích súc tích, chỉ rõ tại sao đáp án chọn đúng và loại phương án gây nhiễu",\n'
+            '  "answers": ["A"],\n'
             '  "claims": ["Mệnh đề chính ủng hộ đáp án chọn"],\n'
             '  "cited_pages": [142]\n'
             '}'
