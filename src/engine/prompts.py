@@ -263,6 +263,12 @@ def extract_json_object(raw_text: str) -> dict[str, Any]:
                     except json.JSONDecodeError:
                         break
         start = text.find("{", start + 1)
+    # Fallback: extract "answers": [...] if full JSON parsing failed (e.g. unclosed "claims" array).
+    ans_match = re.search(r'"answers"\s*:\s*\[([^\]]*)\]', text)
+    if ans_match:
+        answers = [m.group(1).upper() for m in re.finditer(r'["\']([A-Ha-h])["\']', ans_match.group(1))]
+        if answers:
+            return {"answers": answers}
     return {}
 
 
